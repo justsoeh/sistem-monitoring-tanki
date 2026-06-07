@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@300;400;500;600&display=swap');
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0b1120;
+    --surface: #111827;
+    --surface2: #1a2235;
+    --border: rgba(255,255,255,0.07);
+    --border2: rgba(16,185,129,0.2);
+    --green: #10b981;
+    --cyan: #06b6d4;
+    --amber: #f59e0b;
+    --red: #ef4444;
+    --text: #e2e8f0;
+    --muted: #64748b;
+    --muted2: #94a3b8;
+  }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    padding: 20px;
+    min-height: 500px;
+  }
+
+  .header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 20px;
+  }
+
+  .title {
+    font-size: 18px;
+    font-weight: 600;
+    color: #f1f5f9;
+    letter-spacing: -0.3px;
+  }
+
+  .subtitle {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+
+  .badge {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    border-radius: 20px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    font-size: 11px;
+    font-family: 'Space Mono', monospace;
+    color: var(--muted2);
+    transition: all 0.3s;
+  }
+
+  .badge.connected {
+    background: rgba(16,185,129,0.08);
+    border-color: rgba(16,185,129,0.3);
+    color: var(--green);
+  }
+
+  .dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--amber);
+    animation: pulse 1.5s infinite;
+  }
+
+  .dot.green { background: var(--green); }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.5; transform: scale(0.8); }
+  }
+
+  .grid-main {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 20px;
+    transition: border-color 0.3s;
+  }
+
+  .card:hover { border-color: var(--border2); }
+
+  .card-label {
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: rgba(16,185,129,0.6);
+    margin-bottom: 12px;
+  }
+
+  .card-status {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .status-text {
+    font-size: 28px;
+    font-weight: 600;
+    color: #f1f5f9;
+    letter-spacing: -0.5px;
+  }
+
+  .last-update {
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 6px;
+  }
+
+  .ring-wrap {
+    position: relative;
+    width: 90px;
+    height: 90px;
+    flex-shrink: 0;
+  }
+
+  .ring-wrap svg { transform: rotate(-90deg); }
+
+  .ring-label {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Space Mono', monospace;
+    font-size: 17px;
+    font-weight: 700;
+    background: linear-gradient(135deg, #10b981, #06b6d4);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  .distance-val {
+    font-family: 'Space Mono', monospace;
+    font-size: 32px;
+    font-weight: 700;
+    color: #f1f5f9;
+  }
+
+  .distance-unit {
+    font-size: 14px;
+    color: var(--muted);
+    margin-left: 4px;
+  }
+
+  .bar-track {
+    height: 5px;
+    background: rgba(255,255,255,0.06);
+    border-radius: 999px;
+    margin-top: 14px;
+    overflow: hidden;
+  }
+
+  .bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--green), var(--cyan));
+    border-radius: 999px;
+    transition: width 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .chart-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 20px;
+    margin-bottom: 12px;
+  }
+
+  .chart-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 16px;
+  }
+
+  .chart-title { font-size: 14px; font-weight: 500; color: #f1f5f9; }
+  .chart-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+  .live-badge {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 11px;
+    color: var(--muted2);
+  }
+
+  .log-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 20px;
+  }
+
+  .log-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 14px;
+  }
+
+  .log-title { font-size: 14px; font-weight: 500; color: #f1f5f9; }
+  .log-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+  .auto-badge {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 10px;
+    color: var(--muted);
+    background: rgba(255,255,255,0.04);
+    border: 1px solid var(--border);
+    padding: 4px 8px;
+    border-radius: 6px;
+  }
+
+  .log-table-wrap {
+    border: 1px solid rgba(255,255,255,0.05);
+    border-radius: 10px;
+    overflow: hidden;
+    max-height: 200px;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(16,185,129,0.2) transparent;
+  }
+
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+
+  thead tr {
+    background: rgba(255,255,255,0.04);
+    backdrop-filter: blur(4px);
+  }
+
+  th {
+    padding: 8px 12px;
+    text-align: left;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: rgba(16,185,129,0.6);
+  }
+
+  td {
+    padding: 8px 12px;
+    border-top: 1px solid rgba(255,255,255,0.04);
+    color: var(--muted2);
+  }
+
+  td.mono { font-family: 'Space Mono', monospace; font-size: 11px; color: rgba(16,185,129,0.5); }
+  td.status-cell { font-weight: 500; }
+
+  .status-kosong { color: var(--red); }
+  .status-sedikit { color: var(--amber); }
+  .status-terisi { color: var(--green); }
+  .status-penuh { color: var(--cyan); }
+
+  .sim-controls {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 14px;
+    flex-wrap: wrap;
+  }
+
+  .sim-label { font-size: 11px; color: var(--muted); }
+
+  .btn {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 11px;
+    padding: 5px 10px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: var(--surface2);
+    color: var(--muted2);
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .btn:hover { border-color: var(--border2); color: var(--green); }
+  .btn.active { background: rgba(16,185,129,0.1); border-color: rgba(16,185,129,0.3); color: var(--green); }
+
+  .footer {
+    text-align: center;
+    font-size: 10px;
+    color: var(--muted);
+    margin-top: 14px;
+    letter-spacing: 0.05em;
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div>
+    <div class="title">Monitoring Tangki Air — Kelompok 12</div>
+    <div class="subtitle">Smart Tank Monitor v1.0 · Tugas Besar Andesis</div>
+  </div>
+  <div class="badge" id="conn-badge">
+    <div class="dot" id="conn-dot"></div>
+    <span id="conn-text">Simulasi Aktif</span>
+  </div>
+</div>
+
+<div class="sim-controls">
+  <span class="sim-label">Simulasi level:</span>
+  <button class="btn" onclick="setLevel(10)">Kosong (10%)</button>
+  <button class="btn" onclick="setLevel(35)">Sedikit Air (35%)</button>
+  <button class="btn active" onclick="setLevel(65)">Sudah Terisi (65%)</button>
+  <button class="btn" onclick="setLevel(90)">Penuh (90%)</button>
+  <button class="btn" onclick="toggleAuto()">⏸ Auto</button>
+</div>
+
+<div class="grid-main">
+  <div class="card">
+    <div class="card-label">Status Tangki</div>
+    <div class="card-status">
+      <div>
+        <div class="status-text" id="status-text">SUDAH TERISI</div>
+        <div class="last-update">Terakhir update: <span id="last-update">-</span></div>
+      </div>
+      <div class="ring-wrap">
+        <svg width="90" height="90" viewBox="0 0 90 90">
+          <circle cx="45" cy="45" r="37" fill="none" stroke="rgba(16,185,129,0.1)" stroke-width="5"/>
+          <circle id="ring-circle" cx="45" cy="45" r="37" fill="none"
+            stroke="url(#grad)" stroke-width="5"
+            stroke-linecap="round"
+            stroke-dasharray="232.48"
+            stroke-dashoffset="81.37"/>
+          <defs>
+            <linearGradient id="grad" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="#10b981"/>
+              <stop offset="100%" stop-color="#06b6d4"/>
+            </linearGradient>
+          </defs>
+        </svg>
+        <div class="ring-label" id="ring-pct">65%</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-label">Jarak Sensor</div>
+    <div>
+      <span class="distance-val" id="jarak-val">4.2</span>
+      <span class="distance-unit">cm</span>
+    </div>
+    <div class="bar-track">
+      <div class="bar-fill" id="dist-bar" style="width: 65%"></div>
+    </div>
+    <div style="margin-top: 10px; font-size: 11px; color: var(--muted);">
+      Tinggi toren: 12 cm · Level: <span id="level-info" style="color:var(--muted2)">65%</span>
+    </div>
+  </div>
+</div>
+
+<div class="chart-card">
+  <div class="chart-header">
+    <div>
+      <div class="chart-title">Tren Level Air</div>
+      <div class="chart-sub">Data real-time</div>
+    </div>
+    <div class="live-badge">
+      <div class="dot green"></div>
+      <span>Live</span>
+    </div>
+  </div>
+  <canvas id="chart" height="100"></canvas>
+</div>
+
+<div class="log-card">
+  <div class="log-header">
+    <div>
+      <div class="log-title">Riwayat Aktivitas</div>
+      <div class="log-sub">Log perubahan status</div>
+    </div>
+    <div class="auto-badge">
+      <svg width="10" height="10" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
+      </svg>
+      Auto-refresh
+    </div>
+  </div>
+  <div class="log-table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Waktu</th>
+          <th>Status</th>
+          <th>Level</th>
+          <th>Jarak</th>
+        </tr>
+      </thead>
+      <tbody id="log-body">
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="footer">Monitor Tangki Air v1.0 • Tugas Besar Analisis Desain Sistem</div>
+
+<script>
+const TINGGI_TOREN = 12;
+let currentLevel = 65;
+let autoMode = true;
+let autoDir = 1;
+let chart;
+const labels = [];
+const dataPoints = [];
+
+function getStatus(pct) {
+  if (pct <= 20) return { text: 'KOSONG', cls: 'status-kosong' };
+  if (pct <= 50) return { text: 'SEDIKIT AIR', cls: 'status-sedikit' };
+  if (pct <= 80) return { text: 'SUDAH TERISI', cls: 'status-terisi' };
+  return { text: 'PENUH', cls: 'status-penuh' };
+}
+
+function getJarak(pct) {
+  return ((100 - pct) / 100 * TINGGI_TOREN).toFixed(1);
+}
+
+function updateUI(pct) {
+  const circ = 232.48;
+  const offset = circ - (pct / 100) * circ;
+  const status = getStatus(pct);
+  const jarak = getJarak(pct);
+  const now = new Date().toLocaleTimeString('id-ID');
+
+  document.getElementById('ring-circle').style.strokeDashoffset = offset;
+  document.getElementById('ring-pct').textContent = pct + '%';
+
+  const st = document.getElementById('status-text');
+  st.textContent = status.text;
+  st.className = 'status-text ' + status.cls;
+
+  document.getElementById('last-update').textContent = now;
+  document.getElementById('jarak-val').textContent = jarak;
+  document.getElementById('dist-bar').style.width = pct + '%';
+  document.getElementById('level-info').textContent = pct + '%';
+}
+
+function addToLog(pct) {
+  const now = new Date().toLocaleTimeString('id-ID');
+  const status = getStatus(pct);
+  const jarak = getJarak(pct);
+  const tbody = document.getElementById('log-body');
+  const tr = document.createElement('tr');
+  tr.innerHTML = `
+    <td class="mono">${now}</td>
+    <td class="status-cell ${status.cls}">${status.text}</td>
+    <td class="mono">${pct}%</td>
+    <td class="mono">${jarak} cm</td>`;
+  tbody.insertBefore(tr, tbody.firstChild);
+  if (tbody.children.length > 30) tbody.removeChild(tbody.lastChild);
+}
+
+function addToChart(pct) {
+  const now = new Date().toLocaleTimeString('id-ID');
+  if (labels.length > 20) { labels.shift(); dataPoints.shift(); }
+  labels.push(now);
+  dataPoints.push(pct);
+  chart.data.labels = [...labels];
+  chart.data.datasets[0].data = [...dataPoints];
+  chart.update('none');
+}
+
+function setLevel(pct) {
+  currentLevel = pct;
+  updateUI(pct);
+  addToLog(pct);
+  addToChart(pct);
+  document.querySelectorAll('.btn').forEach(b => {
+    if (!b.textContent.includes('Auto')) b.classList.remove('active');
+  });
+}
+
+function toggleAuto() {
+  autoMode = !autoMode;
+  const btn = [...document.querySelectorAll('.btn')].find(b => b.textContent.includes('Auto'));
+  btn.textContent = autoMode ? '⏸ Auto' : '▶ Auto';
+  btn.classList.toggle('active', autoMode);
+}
+
+function initChart() {
+  const ctx = document.getElementById('chart').getContext('2d');
+  chart = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels: [],
+      datasets: [{
+        label: 'Level Air (%)',
+        data: [],
+        borderColor: '#10b981',
+        backgroundColor: 'rgba(16,185,129,0.08)',
+        fill: true,
+        tension: 0.4,
+        pointRadius: 0,
+        borderWidth: 2
+      }]
+    },
+    options: {
+      responsive: true,
+      animation: false,
+      scales: {
+        y: {
+          beginAtZero: true, max: 100,
+          grid: { color: 'rgba(255,255,255,0.04)' },
+          ticks: { color: '#475569', font: { size: 10, family: 'Space Mono' } }
+        },
+        x: {
+          grid: { display: false },
+          ticks: { color: '#475569', font: { size: 10, family: 'Space Mono' }, maxTicksLimit: 6 }
+        }
+      },
+      plugins: { legend: { display: false } }
+    }
+  });
+}
+
+function init() {
+  const badge = document.getElementById('conn-badge');
+  const dot = document.getElementById('conn-dot');
+  badge.classList.add('connected');
+  dot.classList.add('green');
+  document.getElementById('conn-text').textContent = 'Simulasi Aktif';
+
+  initChart();
+  updateUI(currentLevel);
+  addToLog(currentLevel);
+  addToChart(currentLevel);
+
+  setInterval(() => {
+    if (!autoMode) return;
+    currentLevel += autoDir * (Math.random() * 3 + 1);
+    if (currentLevel >= 95) { autoDir = -1; currentLevel = 95; }
+    if (currentLevel <= 5) { autoDir = 1; currentLevel = 5; }
+    currentLevel = Math.round(currentLevel);
+    updateUI(currentLevel);
+    addToChart(currentLevel);
+    if (Math.random() < 0.15) addToLog(currentLevel);
+  }, 1000);
+}
+
+init();
+</script>
+</body>
+</html>
